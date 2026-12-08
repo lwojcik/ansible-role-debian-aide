@@ -85,6 +85,8 @@ That includes changes you did not make. `baseline` prints the differences and wr
 `aide-check.timer` runs `/usr/local/sbin/aide-check` once a day unless you set `aide_check_calendar`.
 It writes the result to the journal (`journalctl -t aide-check`).
 
+The role turns off the nightly check that Debian's `aide-common` package installs (`dailyaidecheck.timer`), so that only this one runs.
+
 ### Notifications
 
 To get results by mail, Slack or anything else, install a command that takes these two calls and point

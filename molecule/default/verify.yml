@@ -12,6 +12,17 @@
       ansible.builtin.assert:
         that: timer.status.ActiveState == 'active'
 
+    - name: Read the state of Debian's own check
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.timer
+      register: debian_timer
+
+    - name: Assert that Debian's own check is off
+      ansible.builtin.assert:
+        that:
+          - debian_timer.status.ActiveState == 'inactive'
+          - debian_timer.status.UnitFileState == 'disabled'
+
     - name: Run the check
       ansible.builtin.command: /usr/local/sbin/aide-check
       changed_when: false

@@ -67,6 +67,13 @@
       loop: [service, timer]
       register: aide_units
 
+    # aide-common brings its own nightly check, which would run next to this one whatever is set here.
+    - name: Turn off Debian's own AIDE check
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.timer
+        enabled: false
+        state: stopped
+
     - name: Schedule the AIDE check
       ansible.builtin.systemd_service:
         name: aide-check.timer
