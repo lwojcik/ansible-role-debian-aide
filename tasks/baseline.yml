@@ -8,13 +8,15 @@
 # A new baseline accepts every change since the last one, also those nobody meant to make, so the
 # differences are printed and written to the journal (tag aide-baseline) first. AIDE exits with
 # 1-7 for differences and with higher codes for errors.
+# The new database is moved, not copied: Debian's check, which runs as _aide, could not overwrite an
+# aide.db.new that root left behind.
 - name: Take a new AIDE baseline
   ansible.builtin.shell: |
     db=/var/lib/aide/aide.db
     rm -f "$db.new"
     if [ ! -f "$db" ]; then
         aide --config /etc/aide/aide.conf --init >/dev/null || exit
-        cp "$db.new" "$db" || exit
+        mv "$db.new" "$db" || exit
         echo "First AIDE baseline taken."
         exit 0
     fi
@@ -33,7 +35,7 @@
     report=$(sed '/^The attributes of the (uncompressed)/,$d' <<<"$report")
     report=$(head -n {{ aide_report_lines | int }} <<<"$report")
     logger -t aide-baseline -p authpriv.notice <<<"$report"
-    cp "$db.new" "$db" || exit
+    mv "$db.new" "$db" || exit
     echo "AIDE baseline replaced. It accepts these differences:"
     printf '%s\n' "$report"
   args:
