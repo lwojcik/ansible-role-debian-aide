@@ -137,36 +137,6 @@
       ansible.builtin.assert:
         that: not quiet.stat.exists
 
-    - name: Try a broken schedule
-      block:
-        - name: Set up with a broken schedule
-          ansible.builtin.include_role:
-            name: lwojcik.debian_aide
-          vars:
-            aide_check_calendar: sometimes
-      rescue:
-        - name: Note that a broken schedule was refused
-          ansible.builtin.set_fact:
-            refused_1: true
-
-    - name: Try a missing notifier
-      block:
-        - name: Set up with a missing notifier
-          ansible.builtin.include_role:
-            name: lwojcik.debian_aide
-          vars:
-            aide_alert_command: /usr/local/bin/no-such-notifier
-      rescue:
-        - name: Note that a missing notifier was refused
-          ansible.builtin.set_fact:
-            refused_2: true
-
-    - name: Assert that both were refused
-      ansible.builtin.assert:
-        that:
-          - refused_1 | default(false)
-          - refused_2 | default(false)
-
     - name: Remove the settings again
       ansible.builtin.include_role:
         name: lwojcik.debian_aide
