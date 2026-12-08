@@ -1,11 +1,15 @@
 argument_specs:
   main:
-    short_description: Install AIDE, the general exclusions and the daily check. Takes no baseline.
+    short_description: Install AIDE, the general exclusions and the scheduled check. Takes no baseline.
     options:
       aide_enabled:
         type: bool
         description: false makes every entry point of this role do nothing.
         default: true
+      aide_check_calendar:
+        type: str
+        description: "When the check runs, as a systemd calendar expression (daily, weekly, Mon *-*-* 04:00)."
+        default: daily
   exclude:
     short_description: Add a named set of exclusions. Does nothing if AIDE is not set up.
     options:

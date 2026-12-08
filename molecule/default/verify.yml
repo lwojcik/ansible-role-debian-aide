@@ -12,7 +12,7 @@
       ansible.builtin.assert:
         that: timer.status.ActiveState == 'active'
 
-    - name: Run the daily check
+    - name: Run the check
       ansible.builtin.command: /usr/local/sbin/aide-check
       changed_when: false
 
@@ -57,3 +57,37 @@
     - name: Run the daily check after the new baseline
       ansible.builtin.command: /usr/local/sbin/aide-check
       changed_when: false
+
+    # Last, because the new timer file is itself a change that the check reports.
+    - name: Change the schedule
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+      vars:
+        aide_check_calendar: "Mon *-*-* 04:00"
+
+    - name: Read when the check runs next
+      ansible.builtin.systemd_service:
+        name: aide-check.timer
+      register: schedule
+
+    - name: Assert that the new schedule applies
+      ansible.builtin.assert:
+        that:
+          - "'Mon *-*-* 04:00' in schedule.status.TimersCalendar"
+          - schedule.status.NextElapseUSecRealtime.startswith('Mon')
+
+    - name: Try a schedule that systemd cannot read
+      block:
+        - name: Set up with a broken schedule
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_check_calendar: sometimes
+      rescue:
+        - name: Note that it was rejected
+          ansible.builtin.set_fact:
+            schedule_rejected: true
+
+    - name: Assert that a broken schedule is rejected
+      ansible.builtin.assert:
+        that: schedule_rejected | default(false)

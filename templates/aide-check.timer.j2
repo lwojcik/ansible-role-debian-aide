@@ -1,8 +1,8 @@
 # Managed by Ansible
 [Unit]
-Description=Daily AIDE file integrity check
+Description=Scheduled AIDE file integrity check
 [Timer]
-OnCalendar=daily
+OnCalendar={{ aide_check_calendar }}
 RandomizedDelaySec=1h
 Persistent=true
 [Install]

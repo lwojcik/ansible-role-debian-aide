@@ -13,6 +13,12 @@
         fail_msg: This role supports Debian only.
         quiet: true
 
+    # systemd would otherwise install a timer that never runs.
+    - name: Check the schedule of the check
+      ansible.builtin.command:
+        argv: [systemd-analyze, calendar, "{{ aide_check_calendar }}"]
+      changed_when: false
+
     - name: Install AIDE
       ansible.builtin.apt:
         name: [aide, aide-common]
@@ -26,7 +32,7 @@
         group: root
         mode: "0644"
 
-    - name: Install the daily check script
+    - name: Install the check script
       ansible.builtin.template:
         src: aide-check.j2
         dest: /usr/local/sbin/aide-check
@@ -34,7 +40,7 @@
         group: root
         mode: "0700"
 
-    - name: Install the systemd units for the daily check
+    - name: Install the systemd units for the check
       ansible.builtin.template:
         src: "aide-check.{{ item }}.j2"
         dest: "/etc/systemd/system/aide-check.{{ item }}"
@@ -44,9 +50,10 @@
       loop: [service, timer]
       register: aide_units
 
-    - name: Run the AIDE check daily
+    - name: Schedule the AIDE check
       ansible.builtin.systemd_service:
         name: aide-check.timer
         enabled: true
-        state: started
+        # Restarted so that a new schedule applies at once.
+        state: "{{ 'restarted' if aide_units is changed else 'started' }}"
         daemon_reload: "{{ aide_units is changed }}"

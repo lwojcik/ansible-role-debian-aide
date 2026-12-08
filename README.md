@@ -2,8 +2,7 @@
 
 [![CircleCI](https://dl.circleci.com/status-badge/img/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main)
 
-Sets up [AIDE](https://aide.github.io/) file integrity checks on Debian, run daily. Other playbooks can
-exclude noisy paths and refresh the baseline after they deploy, so your own changes don't raise alerts.
+Sets up [AIDE](https://aide.github.io/) file integrity checks on Debian, daily by default. Other playbooks can exclude noisy paths and refresh the baseline after they deploy, so your own changes don't raise alerts.
 
 Supported and tested: Debian 13 (trixie), ansible-core 2.21 or newer.
 
@@ -23,14 +22,13 @@ Then `ansible-galaxy install -r requirements.yml`.
 
 The role has three entry points. Run it with `become: true`.
 
-| Entry point | What it does                                                                                              |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| `main`      | Installs AIDE, leaves out the files that change on any Debian server and checks daily. Takes no baseline. |
-| `exclude`   | Writes a named set of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes it.          |
-| `baseline`  | Prints and logs what changed since the last baseline, then takes a new one.                               |
+| Entry point | What it does                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `main`      | Installs AIDE, leaves out the files that change on any Debian server and schedules the check. Takes no baseline. |
+| `exclude`   | Writes a named set of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes it.                 |
+| `baseline`  | Prints and logs what changed since the last baseline, then takes a new one.                                      |
 
-`exclude` and `baseline` do nothing on a server where AIDE is not installed, so playbooks can call
-them without checking.
+`exclude` and `baseline` do nothing on a server where AIDE is not installed, so playbooks can call them without checking.
 
 Set it up once, taking the first baseline last:
 
@@ -69,24 +67,41 @@ In a playbook that changes the server later:
 
 ## A new baseline accepts every change
 
-That includes changes you did not make. `baseline` prints the differences and writes them to the
-journal (`journalctl -t aide-baseline`) before it replaces the database: check that you expected
-them. If nothing changed, it leaves the database alone and reports no change.
+That includes changes you did not make. `baseline` prints the differences and writes them to the journal (`journalctl -t aide-baseline`) before it replaces the database: check that you expected them. If nothing changed, it leaves the database alone and reports no change.
 
 ## Variables
 
-| Variable             | Default |                                                                         |
-| -------------------- | ------- | ----------------------------------------------------------------------- |
-| `aide_enabled`       | `true`  | `false` makes every entry point do nothing.                             |
-| `aide_exclude_name`  |         | For `exclude`: letters, digits, `_` and `-`.                            |
-| `aide_exclude_rules` | `[]`    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
-| `aide_report_lines`  | `200`   | For `baseline`: how many lines of the differences to print and log.     |
+| Variable              | Default |                                                                         |
+| --------------------- | ------- | ----------------------------------------------------------------------- |
+| `aide_enabled`        | `true`  | `false` makes every entry point do nothing.                             |
+| `aide_check_calendar` | `daily` | For `main`: when to check, see [Schedule](#schedule).                   |
+| `aide_exclude_name`   |         | For `exclude`: letters, digits, `_` and `-`.                            |
+| `aide_exclude_rules`  | `[]`    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
+| `aide_report_lines`   | `200`   | For `baseline`: how many lines of the differences to print and log.     |
 
-## The daily check
+## The scheduled check
 
-`aide-check.timer` runs `/usr/local/sbin/aide-check` once a day. It writes the result to the journal
-(`journalctl -t aide-check`). If `/usr/local/sbin/alert` exists, a failed check is also passed to it as
-`alert --key aide <subject>` with the report on stdin, and a clean one as `alert --clear aide`.
+`aide-check.timer` runs `/usr/local/sbin/aide-check` once a day unless you set `aide_check_calendar`.
+It writes the result to the journal (`journalctl -t aide-check`). If `/usr/local/sbin/alert` exists, a failed check is also passed to it as `alert --key aide <subject>` with the report on stdin, and a clean one as `alert --clear aide`.
+
+### Schedule
+
+`aide_check_calendar` takes a [systemd calendar expression](https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html#Calendar%20Events).
+It is either a keyword (`hourly`, `daily`, `weekly`, `monthly`) or
+`[weekday] year-month-day hour:minute`, where `*` means any:
+
+| Value                       | Runs                           |
+| --------------------------- | ------------------------------ |
+| `daily`                     | every day at 00:00             |
+| `*-*-* 04:30`               | every day at 04:30             |
+| `*-*-* 00/6:00`             | every 6 hours, from 00:00      |
+| `Mon *-*-* 04:00`           | Mondays at 04:00               |
+| `Mon..Fri *-*-* 04:00`      | weekdays at 04:00              |
+| `*-*-01 04:00`              | on the 1st of each month       |
+| `*-*-* 04:00 Europe/Warsaw` | every day at 04:00 Warsaw time |
+
+Times are in the server's time zone unless you name one. Each run starts up to an hour late, at a random
+moment. To try a value on a server: `systemd-analyze calendar "Mon *-*-* 04:00"`.
 
 ## License
 

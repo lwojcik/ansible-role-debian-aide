@@ -3,6 +3,10 @@
 # calls this role's entry points after them (see meta/argument_specs.yml).
 aide_enabled: true
 
+# When the check runs: a systemd calendar expression such as daily, weekly or
+# "Mon *-*-* 04:00". See "Schedule" in the README.
+aide_check_calendar: daily
+
 # The "exclude" entry point writes these to /etc/aide/aide.conf.d/98_<name>. No rules removes the file.
 aide_exclude_name: ""
 aide_exclude_rules: []
