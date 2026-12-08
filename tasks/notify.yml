@@ -1,0 +1,30 @@
+---
+# The check runs as the _aide user, so the notifier must be executable by everyone.
+- name: Check the notifier
+  when: aide_alert_command | length > 0
+  block:
+    - name: Look at the notifier
+      ansible.builtin.stat:
+        path: "{{ aide_alert_command }}"
+        follow: true
+      register: aide_alert
+
+    - name: Assert that the notifier can run
+      ansible.builtin.assert:
+        that:
+          - aide_alert.stat.exists
+          - aide_alert.stat.xoth
+        fail_msg: >-
+          aide_alert_command ({{ aide_alert_command }}) must be a file on this server that every user
+          can execute.
+        quiet: true
+
+- name: Point the check at the notifier, or leave Debian's settings alone
+  ansible.builtin.blockinfile:
+    path: /etc/default/aide
+    marker: "# {mark} lwojcik.debian_aide"
+    block: |
+      MAILCMD={{ aide_alert_command | quote }}
+      # Send a report only when something changed or went wrong.
+      QUIETREPORTS=yes
+    state: "{{ 'present' if aide_alert_command | length > 0 else 'absent' }}"

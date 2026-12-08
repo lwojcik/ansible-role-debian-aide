@@ -1,4 +1,6 @@
 ---
+# Debian's aide-common brings the daily check (dailyaidecheck.timer). Nothing of it is changed
+# unless aide_check_calendar or aide_alert_command is set.
 - name: Set up AIDE
   when: aide_enabled | bool
   block:
@@ -26,27 +28,8 @@
         group: root
         mode: "0644"
 
-    - name: Install the daily check script
-      ansible.builtin.template:
-        src: aide-check.j2
-        dest: /usr/local/sbin/aide-check
-        owner: root
-        group: root
-        mode: "0700"
+    - name: Set the schedule of the check
+      ansible.builtin.include_tasks: schedule.yml
 
-    - name: Install the systemd units for the daily check
-      ansible.builtin.template:
-        src: "aide-check.{{ item }}.j2"
-        dest: "/etc/systemd/system/aide-check.{{ item }}"
-        owner: root
-        group: root
-        mode: "0644"
-      loop: [service, timer]
-      register: aide_units
-
-    - name: Run the AIDE check daily
-      ansible.builtin.systemd_service:
-        name: aide-check.timer
-        enabled: true
-        state: started
-        daemon_reload: "{{ aide_units is changed }}"
+    - name: Set the notifier of the check
+      ansible.builtin.include_tasks: notify.yml

@@ -3,6 +3,12 @@
 # calls this role's entry points after them (see meta/argument_specs.yml).
 aide_enabled: true
 
+# Both are for Debian's daily check, which is left as it is while they are empty. See the README.
+# When the check runs: a systemd calendar expression such as weekly or "Mon *-*-* 04:00".
+aide_check_calendar: ""
+# A command that takes the reports, called like mail(1), for example /usr/bin/mail.
+aide_alert_command: ""
+
 # The "exclude" entry point writes these to /etc/aide/aide.conf.d/98_<name>. No rules removes the file.
 aide_exclude_name: ""
 aide_exclude_rules: []
