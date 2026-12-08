@@ -1,0 +1,23 @@
+# Managed by Ansible. Files that change all the time on any Debian server.
+!/var/lib/aide
+!/var/log
+!/var/cache
+!/var/lib/apt
+!/var/lib/dpkg
+!/var/lib/fail2ban
+!/var/lib/systemd
+!/var/spool
+!/var/tmp
+!/root/.cache
+!/tmp
+# /run is a tmpfs rebuilt on every boot.
+!/run
+!/var/lib/cloud
+!/var/lib/logrotate
+!/root/\.ansible
+!/home/[^/]+/\.ansible
+!/home/[^/]+/\.bash_history
+!/home/[^/]+/\.lesshst
+# Home directories change whenever a file in them is created; watch only owner and permissions.
+/root$ p+u+g
+/home/[^/]+$ p+u+g

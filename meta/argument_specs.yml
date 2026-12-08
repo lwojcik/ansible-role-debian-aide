@@ -1,0 +1,37 @@
+argument_specs:
+  main:
+    short_description: Install AIDE, the general exclusions and the daily check. Takes no baseline.
+    options:
+      aide_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true
+  exclude:
+    short_description: Add a named set of exclusions. Does nothing if AIDE is not set up.
+    options:
+      aide_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true
+      aide_exclude_name:
+        type: str
+        description: Names the file /etc/aide/aide.conf.d/98_<name>; letters, digits, "_" and "-".
+        required: true
+      aide_exclude_rules:
+        type: list
+        elements: str
+        description: AIDE rules, one per line, for example "!/var/lib/docker". An empty list removes the file.
+        required: true
+  baseline:
+    short_description: >-
+      Show and log what changed since the last baseline, then take a new one. Run it after
+      everything else in the play. Does nothing if AIDE is not set up.
+    options:
+      aide_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true
+      aide_report_lines:
+        type: int
+        description: How many lines of the differences to show and log.
+        default: 200

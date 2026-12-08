@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: debian_aide
+  namespace: lwojcik
+  author: Łukasz Wójcik
+  description: AIDE file integrity checks on Debian that other playbooks can add exclusions and baselines to.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+  galaxy_tags:
+    - aide
+    - debian
+    - security
+    - integrity
+    - hardening
+dependencies: []

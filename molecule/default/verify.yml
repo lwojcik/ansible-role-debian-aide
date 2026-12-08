@@ -1,0 +1,59 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the state of the timer
+      ansible.builtin.systemd_service:
+        name: aide-check.timer
+      register: timer
+
+    - name: Assert that the daily check is scheduled
+      ansible.builtin.assert:
+        that: timer.status.ActiveState == 'active'
+
+    - name: Run the daily check
+      ansible.builtin.command: /usr/local/sbin/aide-check
+      changed_when: false
+
+    - name: Change a watched and an excluded file
+      ansible.builtin.shell: |
+        mkdir -p /srv/changing
+        echo a >/srv/changing/ignored-file
+        echo a >/etc/watched-file
+      changed_when: true
+
+    - name: Run the daily check on the changed system
+      ansible.builtin.command: /usr/local/sbin/aide-check
+      register: dirty
+      failed_when: false
+      changed_when: false
+
+    - name: Assert that the check failed
+      ansible.builtin.assert:
+        that: dirty.rc > 0 and dirty.rc < 8
+
+    - name: Take a new baseline
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: baseline
+
+    - name: Assert that only the watched file was reported
+      ansible.builtin.assert:
+        that:
+          - aide_baseline is changed
+          - "'/etc/watched-file' in aide_baseline.stdout"
+          - "'ignored-file' not in aide_baseline.stdout"
+
+    - name: Read what the baseline logged
+      ansible.builtin.command: journalctl -t aide-baseline -o cat --no-pager
+      register: journal
+      changed_when: false
+
+    - name: Assert that the differences are in the journal
+      ansible.builtin.assert:
+        that: "'/etc/watched-file' in journal.stdout"
+
+    - name: Run the daily check after the new baseline
+      ansible.builtin.command: /usr/local/sbin/aide-check
+      changed_when: false

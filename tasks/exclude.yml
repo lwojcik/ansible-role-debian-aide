@@ -1,0 +1,33 @@
+---
+- name: Check whether AIDE is set up
+  ansible.builtin.stat:
+    path: /etc/aide/aide.conf.d
+  register: aide_conf
+  when: aide_enabled | bool
+
+- name: Write or remove the exclusions
+  when:
+    - aide_enabled | bool
+    - aide_conf.stat.exists
+  block:
+    # run-parts, which reads aide.conf.d, skips file names with dots and other characters.
+    - name: Check the name of the exclusions
+      ansible.builtin.assert:
+        that: aide_exclude_name is match('^[A-Za-z0-9_-]+$')
+        fail_msg: aide_exclude_name may hold only letters, digits, "_" and "-".
+        quiet: true
+
+    - name: Write the exclusions
+      ansible.builtin.copy:
+        dest: "/etc/aide/aide.conf.d/98_{{ aide_exclude_name }}"
+        content: "# Managed by Ansible\n{{ aide_exclude_rules | join('\n') }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+      when: aide_exclude_rules | length > 0
+
+    - name: Remove exclusions that have no rules
+      ansible.builtin.file:
+        path: "/etc/aide/aide.conf.d/98_{{ aide_exclude_name }}"
+        state: absent
+      when: aide_exclude_rules | length == 0

@@ -1,0 +1,11 @@
+---
+# AIDE file integrity checks. Roles that change the server need to know nothing about AIDE: the playbook
+# calls this role's entry points after them (see meta/argument_specs.yml).
+aide_enabled: true
+
+# The "exclude" entry point writes these to /etc/aide/aide.conf.d/98_<name>. No rules removes the file.
+aide_exclude_name: ""
+aide_exclude_rules: []
+
+# How many lines of the differences "baseline" shows and logs before it replaces the database.
+aide_report_lines: 200

@@ -1,0 +1,51 @@
+---
+- name: Check whether AIDE is set up
+  ansible.builtin.stat:
+    path: /etc/aide/aide.conf.d
+  register: aide_conf
+  when: aide_enabled | bool
+
+# A new baseline accepts every change since the last one, also those nobody meant to make, so the
+# differences are printed and written to the journal (tag aide-baseline) first. AIDE exits with
+# 1-7 for differences and with higher codes for errors.
+- name: Take a new AIDE baseline
+  ansible.builtin.shell: |
+    db=/var/lib/aide/aide.db
+    rm -f "$db.new"
+    if [ ! -f "$db" ]; then
+        aide --config /etc/aide/aide.conf --init >/dev/null || exit
+        cp "$db.new" "$db" || exit
+        echo "First AIDE baseline taken."
+        exit 0
+    fi
+    report=$(aide --config /etc/aide/aide.conf --update 2>&1)
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+        rm -f "$db.new"
+        echo "AIDE baseline unchanged."
+        exit 0
+    fi
+    if [ "$rc" -ge 8 ]; then
+        printf '%s\n' "$report"
+        exit "$rc"
+    fi
+    # Leave out the checksums of the databases that end the report.
+    report=$(sed '/^The attributes of the (uncompressed)/,$d' <<<"$report")
+    report=$(head -n {{ aide_report_lines | int }} <<<"$report")
+    logger -t aide-baseline -p authpriv.notice <<<"$report"
+    cp "$db.new" "$db" || exit
+    echo "AIDE baseline replaced. It accepts these differences:"
+    printf '%s\n' "$report"
+  args:
+    executable: /bin/bash
+  register: aide_baseline
+  changed_when: aide_baseline.stdout | default('') is search('AIDE baseline (replaced|taken)|First AIDE baseline')
+  when:
+    - aide_enabled | bool
+    - aide_conf.stat.exists
+
+# Not a handler: the differences belong next to the task that accepted them.
+- name: Show what the baseline accepted # noqa: no-handler
+  ansible.builtin.debug:
+    msg: "{{ aide_baseline.stdout_lines }}"
+  when: aide_baseline is changed

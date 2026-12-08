@@ -1,0 +1,52 @@
+---
+- name: Set up AIDE
+  when: aide_enabled | bool
+  block:
+    - name: Gather the facts needed to check the system
+      ansible.builtin.setup:
+        gather_subset: [min]
+      when: ansible_facts.os_family is not defined
+
+    - name: Check that this is a Debian system
+      ansible.builtin.assert:
+        that: ansible_facts.os_family == 'Debian'
+        fail_msg: This role supports Debian only.
+        quiet: true
+
+    - name: Install AIDE
+      ansible.builtin.apt:
+        name: [aide, aide-common]
+        state: present
+
+    - name: Leave out files that change all the time
+      ansible.builtin.template:
+        src: aide-excludes.j2
+        dest: /etc/aide/aide.conf.d/99_local_excludes
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install the daily check script
+      ansible.builtin.template:
+        src: aide-check.j2
+        dest: /usr/local/sbin/aide-check
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Install the systemd units for the daily check
+      ansible.builtin.template:
+        src: "aide-check.{{ item }}.j2"
+        dest: "/etc/systemd/system/aide-check.{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: [service, timer]
+      register: aide_units
+
+    - name: Run the AIDE check daily
+      ansible.builtin.systemd_service:
+        name: aide-check.timer
+        enabled: true
+        state: started
+        daemon_reload: "{{ aide_units is changed }}"

@@ -1,0 +1,27 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Update the package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Set up AIDE
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+
+    - name: Add a set of exclusions
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: exclude
+      vars:
+        aide_exclude_name: example
+        aide_exclude_rules:
+          - "!/srv/changing"
+
+    - name: Take a baseline
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: baseline

@@ -1,0 +1,4 @@
+---
+skip_list:
+  # The variables are prefixed aide_, after the tool, not debian_aide_.
+  - var-naming[no-role-prefix]
