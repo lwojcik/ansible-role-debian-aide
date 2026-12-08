@@ -7,6 +7,10 @@ aide_enabled: true
 # "Mon *-*-* 04:00". See "Schedule" in the README.
 aide_check_calendar: daily
 
+# Told about the result of each check, for mail, Slack and the like. See "Notifications" in the README.
+# The default is skipped when it does not exist; any other command must already be installed.
+aide_alert_command: /usr/local/sbin/alert
+
 # The "exclude" entry point writes these to /etc/aide/aide.conf.d/98_<name>. No rules removes the file.
 aide_exclude_name: ""
 aide_exclude_rules: []

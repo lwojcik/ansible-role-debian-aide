@@ -10,6 +10,12 @@ argument_specs:
         type: str
         description: "When the check runs, as a systemd calendar expression (daily, weekly, Mon *-*-* 04:00)."
         default: daily
+      aide_alert_command:
+        type: str
+        description: >-
+          Command told about each check result. Any path but the default must exist and be
+          executable when the role runs.
+        default: /usr/local/sbin/alert
   exclude:
     short_description: Add a named set of exclusions. Does nothing if AIDE is not set up.
     options:

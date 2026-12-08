@@ -19,6 +19,23 @@
         argv: [systemd-analyze, calendar, "{{ aide_check_calendar }}"]
       changed_when: false
 
+    # A mistyped path would otherwise mean that no alert is ever sent.
+    - name: Check the alert command
+      when: aide_alert_command != '/usr/local/sbin/alert'
+      block:
+        - name: Look at the alert command
+          ansible.builtin.stat:
+            path: "{{ aide_alert_command }}"
+          register: aide_alert
+
+        - name: Assert that the alert command can run
+          ansible.builtin.assert:
+            that:
+              - aide_alert.stat.exists
+              - aide_alert.stat.executable
+            fail_msg: aide_alert_command ({{ aide_alert_command }}) is not an executable file on this server.
+            quiet: true
+
     - name: Install AIDE
       ansible.builtin.apt:
         name: [aide, aide-common]

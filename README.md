@@ -71,18 +71,48 @@ That includes changes you did not make. `baseline` prints the differences and wr
 
 ## Variables
 
-| Variable              | Default |                                                                         |
-| --------------------- | ------- | ----------------------------------------------------------------------- |
-| `aide_enabled`        | `true`  | `false` makes every entry point do nothing.                             |
-| `aide_check_calendar` | `daily` | For `main`: when to check, see [Schedule](#schedule).                   |
-| `aide_exclude_name`   |         | For `exclude`: letters, digits, `_` and `-`.                            |
-| `aide_exclude_rules`  | `[]`    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
-| `aide_report_lines`   | `200`   | For `baseline`: how many lines of the differences to print and log.     |
+| Variable              | Default                 |                                                                         |
+| --------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `aide_enabled`        | `true`                  | `false` makes every entry point do nothing.                             |
+| `aide_check_calendar` | `daily`                 | For `main`: when to check, see [Schedule](#schedule).                   |
+| `aide_alert_command`  | `/usr/local/sbin/alert` | For `main`: see [Notifications](#notifications).                        |
+| `aide_exclude_name`   |                         | For `exclude`: letters, digits, `_` and `-`.                            |
+| `aide_exclude_rules`  | `[]`                    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
+| `aide_report_lines`   | `200`                   | For `baseline`: how many lines of the differences to print and log.     |
 
 ## The scheduled check
 
 `aide-check.timer` runs `/usr/local/sbin/aide-check` once a day unless you set `aide_check_calendar`.
-It writes the result to the journal (`journalctl -t aide-check`). If `/usr/local/sbin/alert` exists, a failed check is also passed to it as `alert --key aide <subject>` with the report on stdin, and a clean one as `alert --clear aide`.
+It writes the result to the journal (`journalctl -t aide-check`).
+
+### Notifications
+
+To get results by mail, Slack or anything else, install a command that takes these two calls and point
+`aide_alert_command` at it (default `/usr/local/sbin/alert`):
+
+| Call                                           | When                |
+| ---------------------------------------------- | ------------------- |
+| `<command> --key aide <subject>`, report stdin | the check failed    |
+| `<command> --clear aide`                       | the check was clean |
+
+A failed check calls it on every run until you take a new baseline. The report stays the same while the
+findings do, so the command can skip repeats. This one posts to a Slack incoming webhook once per
+distinct report. It needs `curl`, `jq` and the file `/etc/slack-webhook.curl`, readable by root only,
+holding `url = "https://hooks.slack.com/services/..."`:
+
+```sh
+#!/bin/sh
+last=/var/lib/aide/slack-last
+[ "$1" = --clear ] && { rm -f "$last"; exit 0; }
+report=$(cat)
+sum=$(printf '%s' "$report" | sha256sum)
+[ "$sum" = "$(cat "$last" 2>/dev/null)" ] && exit 0
+printf '%s' "$report" | head -c 3000 |
+    jq -Rs --arg title "$3 on $(hostname)" '{text: ($title + "\n" + .)}' |
+    curl --fail --silent --show-error --config /etc/slack-webhook.curl \
+        --header 'Content-Type: application/json' --data @- >/dev/null &&
+    printf '%s\n' "$sum" >"$last"
+```
 
 ### Schedule
 

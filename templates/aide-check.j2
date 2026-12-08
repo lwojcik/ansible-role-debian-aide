@@ -1,5 +1,6 @@
 #!/bin/sh
 # Managed by Ansible. Writes differences to the journal (tag aide-check).
+ALERT_COMMAND=${ALERT_COMMAND:-{{ aide_alert_command | quote }}}
 {% include 'report.sh.j2' %}
 
 out=$(/usr/bin/aide --config /etc/aide/aide.conf --check 2>&1)

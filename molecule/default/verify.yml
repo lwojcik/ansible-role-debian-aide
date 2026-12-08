@@ -91,3 +91,74 @@
     - name: Assert that a broken schedule is rejected
       ansible.builtin.assert:
         that: schedule_rejected | default(false)
+
+    - name: Install a notifier that records how it is called
+      ansible.builtin.copy:
+        dest: /usr/local/bin/notify-test
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          echo "$*" >>/root/.cache/notify-calls
+          [ "$1" = --clear ] || cat >>/root/.cache/notify-calls
+
+    - name: Create the directory for the recorded calls
+      ansible.builtin.file:
+        path: /root/.cache
+        state: directory
+        mode: "0700"
+
+    - name: Use the notifier
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+      vars:
+        aide_alert_command: /usr/local/bin/notify-test
+
+    # The new notifier and check script are themselves changes, so these two checks fail.
+    - name: Run the check twice
+      ansible.builtin.shell: |
+        for run in 1 2; do
+            rm -f /root/.cache/notify-calls
+            /usr/local/sbin/aide-check
+            cp /root/.cache/notify-calls "/root/.cache/notify-$run"
+            sleep 2
+        done
+        cmp /root/.cache/notify-1 /root/.cache/notify-2 || exit 1
+        cat /root/.cache/notify-1
+      register: notified
+      changed_when: true
+
+    - name: Assert that the notifier got the same report both times
+      ansible.builtin.assert:
+        that:
+          - notified.stdout_lines[0] == '--key aide AIDE found changed files'
+          - "'notify-test' in notified.stdout"
+
+    - name: Accept the changes
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: baseline
+
+    - name: Run a clean check
+      ansible.builtin.shell: rm -f /root/.cache/notify-calls; /usr/local/sbin/aide-check && cat /root/.cache/notify-calls
+      register: cleared
+      changed_when: true
+
+    - name: Assert that the notifier was told the check is clean
+      ansible.builtin.assert:
+        that: cleared.stdout == '--clear aide'
+
+    - name: Try a notifier that does not exist
+      block:
+        - name: Set up with a missing notifier
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_alert_command: /usr/local/bin/no-such-notifier
+      rescue:
+        - name: Note that the notifier was rejected
+          ansible.builtin.set_fact:
+            notifier_rejected: true
+
+    - name: Assert that a missing notifier is rejected
+      ansible.builtin.assert:
+        that: notifier_rejected | default(false)
