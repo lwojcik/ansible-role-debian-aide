@@ -1,0 +1,36 @@
+---
+# Settings the role must refuse. tests/molecule.sh runs this outside the JUnit report, which would
+# list the role's refusals as failed tests.
+- name: Refuse settings that cannot work
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Try a broken schedule
+      block:
+        - name: Set up with a broken schedule
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_check_calendar: sometimes
+      rescue:
+        - name: Note that a broken schedule was refused
+          ansible.builtin.set_fact:
+            refused_1: true
+
+    - name: Try a missing notifier
+      block:
+        - name: Set up with a missing notifier
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_alert_command: /usr/local/bin/no-such-notifier
+      rescue:
+        - name: Note that a missing notifier was refused
+          ansible.builtin.set_fact:
+            refused_2: true
+
+    - name: Assert that both were refused
+      ansible.builtin.assert:
+        that:
+          - refused_1 | default(false)
+          - refused_2 | default(false)

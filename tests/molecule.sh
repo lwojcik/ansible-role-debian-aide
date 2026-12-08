@@ -21,4 +21,6 @@ if [ -n "${JUNIT_OUTPUT_DIR:-}" ]; then
 fi
 
 cd "$root"
-molecule test
+trap 'molecule destroy' EXIT
+molecule test --destroy=never
+env -u ANSIBLE_CALLBACKS_ENABLED molecule side-effect
