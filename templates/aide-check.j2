@@ -9,5 +9,7 @@ if [ "$rc" -eq 0 ]; then
     exit 0
 fi
 # Mailed once per distinct result, not every day until the baseline is renewed.
-printf '%s\n' "$out" | report_fail aide-check aide "AIDE found changed files" authpriv.warning
+# The report's timestamps are dropped, or no two results would ever be the same.
+printf '%s\n' "$out" | sed '/^Start timestamp:/d; /^End timestamp:/d' |
+    report_fail aide-check aide "AIDE found changed files" authpriv.warning
 exit "$rc"
