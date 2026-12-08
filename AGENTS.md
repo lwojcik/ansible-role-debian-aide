@@ -6,8 +6,8 @@ or newer. [README.md](README.md) describes how to use it.
 Entry point names, variable names and the files installed on servers are the public interface. Treat
 renaming or removing any of them as a breaking change.
 
-The role depends on no other role or collection. `templates/report.sh.j2` is also used by
-`lwojcik.github_action_runner`; keep them the same.
+The role depends on no other role or collection. The daily check is Debian's own; change its timer or
+`/etc/default/aide` only for what a variable asks for.
 
 ## Checks
 

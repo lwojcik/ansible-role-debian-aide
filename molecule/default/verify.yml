@@ -3,42 +3,106 @@
   hosts: all
   gather_facts: false
   tasks:
-    - name: Read the state of the timer
+    - name: Read the state of Debian's timer
       ansible.builtin.systemd_service:
-        name: aide-check.timer
+        name: dailyaidecheck.timer
       register: timer
 
-    - name: Assert that the daily check is scheduled
-      ansible.builtin.assert:
-        that: timer.status.ActiveState == 'active'
-
-    - name: Run the daily check
-      ansible.builtin.command: /usr/local/sbin/aide-check
-      changed_when: false
-
-    - name: Change a watched and an excluded file
+    - name: Look for changes to Debian's check
       ansible.builtin.shell: |
-        mkdir -p /srv/changing
-        echo a >/srv/changing/ignored-file
-        echo a >/etc/watched-file
-      changed_when: true
-
-    - name: Run the daily check on the changed system
-      ansible.builtin.command: /usr/local/sbin/aide-check
-      register: dirty
-      failed_when: false
+        ! grep -q lwojcik /etc/default/aide && test ! -e /etc/systemd/system/dailyaidecheck.timer.d/aide_schedule.conf
       changed_when: false
 
-    - name: Assert that the check failed
+    - name: Assert that Debian's check is left on
       ansible.builtin.assert:
-        that: dirty.rc > 0 and dirty.rc < 8
+        that: timer.status.UnitFileState == 'enabled'
+
+    # Debian's units refuse to start twice within a short time, which this test has to do.
+    - name: Create the override directories for the units
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item }}.service.d"
+        state: directory
+        mode: "0755"
+      loop: [dailyaidecheck, dailyaidecheck-buildcache]
+
+    - name: Lift the start limit of the units
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item }}.service.d/test.conf"
+        content: "[Unit]\nStartLimitIntervalSec=0\n"
+        mode: "0644"
+      loop: [dailyaidecheck, dailyaidecheck-buildcache]
+
+    - name: Load the overrides
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+    - name: Set a schedule and a notifier that records how it is called
+      block:
+        - name: Install the notifier
+          ansible.builtin.copy:
+            dest: /usr/local/bin/notify-test
+            mode: "0755"
+            content: |
+              #!/bin/sh
+              { id -un; echo "$*"; cat; } >/var/lib/aide/notified
+
+        - name: Apply the settings
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_check_calendar: "Mon *-*-* 04:00"
+            aide_alert_command: /usr/local/bin/notify-test
+
+    - name: Read when the check runs next
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.timer
+      register: scheduled
+
+    - name: Assert that only the new schedule applies
+      ansible.builtin.assert:
+        that:
+          - "'Mon *-*-* 04:00' in scheduled.status.TimersCalendar"
+          - "'01:50' not in scheduled.status.TimersCalendar"
+          - scheduled.status.ActiveState == 'active'
+
+    - name: Accept the new settings, then change a watched and an excluded file
+      block:
+        - name: Take a baseline
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+            tasks_from: baseline
+
+        - name: Change the files
+          ansible.builtin.shell: |
+            mkdir -p /srv/changing
+            echo a >/srv/changing/ignored-file
+            echo a >/etc/watched-file
+          changed_when: true
+
+    - name: Run Debian's check
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.service
+        state: started
+
+    - name: Read what the notifier got
+      ansible.builtin.command: cat /var/lib/aide/notified
+      register: notified
+      changed_when: false
+
+    - name: Assert that the report reached the notifier
+      ansible.builtin.assert:
+        that:
+          - notified.stdout_lines[0] == '_aide'
+          - notified.stdout_lines[1].startswith('-s Daily AIDE report')
+          - "'/etc/watched-file' in notified.stdout"
+          - "'ignored-file' not in notified.stdout"
 
     - name: Take a new baseline
       ansible.builtin.include_role:
         name: lwojcik.debian_aide
         tasks_from: baseline
 
-    - name: Assert that only the watched file was reported
+    - name: Assert that the baseline reported the same change
       ansible.builtin.assert:
         that:
           - aide_baseline is changed
@@ -54,6 +118,72 @@
       ansible.builtin.assert:
         that: "'/etc/watched-file' in journal.stdout"
 
-    - name: Run the daily check after the new baseline
-      ansible.builtin.command: /usr/local/sbin/aide-check
+    - name: Forget the first report
+      ansible.builtin.file:
+        path: /var/lib/aide/notified
+        state: absent
+
+    - name: Run Debian's check on the accepted system
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.service
+        state: started
+
+    - name: Look for a report
+      ansible.builtin.stat:
+        path: /var/lib/aide/notified
+      register: quiet
+
+    - name: Assert that nothing is sent when nothing changed
+      ansible.builtin.assert:
+        that: not quiet.stat.exists
+
+    - name: Try a broken schedule
+      block:
+        - name: Set up with a broken schedule
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_check_calendar: sometimes
+      rescue:
+        - name: Note that a broken schedule was refused
+          ansible.builtin.set_fact:
+            refused_1: true
+
+    - name: Try a missing notifier
+      block:
+        - name: Set up with a missing notifier
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+          vars:
+            aide_alert_command: /usr/local/bin/no-such-notifier
+      rescue:
+        - name: Note that a missing notifier was refused
+          ansible.builtin.set_fact:
+            refused_2: true
+
+    - name: Assert that both were refused
+      ansible.builtin.assert:
+        that:
+          - refused_1 | default(false)
+          - refused_2 | default(false)
+
+    - name: Remove the settings again
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+
+    - name: Read the schedule once more
+      ansible.builtin.systemd_service:
+        name: dailyaidecheck.timer
+      register: restored
+
+    - name: Look at Debian's settings file
+      ansible.builtin.command: cat /etc/default/aide
+      register: defaults_file
       changed_when: false
+
+    - name: Assert that Debian's schedule and settings are back
+      ansible.builtin.assert:
+        that:
+          - "'01:50' in restored.status.TimersCalendar"
+          - "'Mon' not in restored.status.TimersCalendar"
+          - "'MAILCMD=/usr' not in defaults_file.stdout"

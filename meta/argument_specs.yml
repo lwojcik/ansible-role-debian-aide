@@ -1,11 +1,23 @@
 argument_specs:
   main:
-    short_description: Install AIDE, the general exclusions and the daily check. Takes no baseline.
+    short_description: Install AIDE, the general exclusions and the settings of the daily check. Takes no baseline.
     options:
       aide_enabled:
         type: bool
         description: false makes every entry point of this role do nothing.
         default: true
+      aide_check_calendar:
+        type: str
+        description: >-
+          When Debian's check runs, as a systemd calendar expression (weekly, Mon *-*-* 04:00).
+          Empty keeps Debian's schedule.
+        default: ""
+      aide_alert_command:
+        type: str
+        description: >-
+          Command called like mail(1) with each report of changes, executable by every user. Empty
+          keeps Debian's mail settings.
+        default: ""
   exclude:
     short_description: Add a named set of exclusions. Does nothing if AIDE is not set up.
     options:
