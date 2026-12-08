@@ -1,2 +1,19 @@
 # Changelog
 
+## 0.1.0
+
+### Features
+
+- AIDE file integrity checks that playbooks can compose
+- Use Debian's daily check, with an optional schedule and notifier
+
+### Fixes
+
+- Let Debian's check run after a baseline
+
+### Documentation
+
+- Shorten the summary (#1)
+- Add the CircleCI badge (#2)
+- Explain each variable in the README
+
