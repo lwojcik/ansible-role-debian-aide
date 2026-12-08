@@ -3,7 +3,7 @@ galaxy_info:
   role_name: debian_aide
   namespace: lwojcik
   author: Łukasz Wójcik
-  description: AIDE file integrity checks on Debian that other playbooks can add exclusions and baselines to.
+  description: Daily AIDE file integrity checks on Debian, with exclusions and baseline updates for your playbooks.
   license: MIT
   min_ansible_version: "2.21"
   platforms:

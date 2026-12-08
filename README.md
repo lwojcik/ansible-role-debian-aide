@@ -1,8 +1,7 @@
 # lwojcik.debian_aide
 
-[AIDE](https://aide.github.io/) file integrity checks on Debian, built so that the rest of your
-playbooks can work with them. When another role changes the server, add what it keeps changing to the
-exclusions and take a new baseline, without that role knowing about AIDE.
+Sets up [AIDE](https://aide.github.io/) file integrity checks on Debian, run daily. Other playbooks can
+exclude noisy paths and refresh the baseline after they deploy, so your own changes don't raise alerts.
 
 Supported and tested: Debian 13 (trixie), ansible-core 2.21 or newer.
 
