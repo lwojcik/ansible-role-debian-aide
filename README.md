@@ -71,14 +71,14 @@ That includes changes you did not make. `baseline` prints the differences and wr
 
 ## Variables
 
-| Variable              | Default |                                                                         |
-| --------------------- | ------- | ----------------------------------------------------------------------- |
-| `aide_enabled`        | `true`  | `false` makes every entry point do nothing.                             |
-| `aide_check_calendar` | `""`    | For `main`: see [Schedule](#schedule).                                  |
-| `aide_alert_command`  | `""`    | For `main`: see [Notifications](#notifications).                        |
-| `aide_exclude_name`   |         | For `exclude`: letters, digits, `_` and `-`.                            |
-| `aide_exclude_rules`  | `[]`    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
-| `aide_report_lines`   | `200`   | For `baseline`: how many lines of the differences to print and log.     |
+| Variable              | Default | Used by    | What it does                                                                                                                     |
+| --------------------- | ------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `aide_enabled`        | `true`  | all        | Set to `false` for servers that should not have AIDE. The role then does nothing on them.                                        |
+| `aide_check_calendar` | `""`    | `main`     | When the check runs, such as `weekly`. Empty keeps Debian's nightly schedule. See [Schedule](#schedule).                         |
+| `aide_alert_command`  | `""`    | `main`     | Command that gets the reports, such as `/usr/bin/mail`. Empty keeps Debian's mail settings. See [Notifications](#notifications). |
+| `aide_exclude_name`   |         | `exclude`  | Required. Names a set of exclusions, so it can be replaced or removed later. Letters, digits, `_` and `-`.                       |
+| `aide_exclude_rules`  | `[]`    | `exclude`  | Required. What AIDE ignores, as [AIDE rules](https://aide.github.io/doc/) such as `!/var/lib/docker`. `[]` removes the set.      |
+| `aide_report_lines`   | `200`   | `baseline` | How many lines of the differences to print and log.                                                                              |
 
 ## The daily check
 
