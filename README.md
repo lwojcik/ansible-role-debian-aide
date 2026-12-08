@@ -82,25 +82,20 @@ That includes changes you did not make. `baseline` prints the differences and wr
 
 ## The scheduled check
 
-`aide-check.timer` runs `/usr/local/sbin/aide-check` once a day unless you set `aide_check_calendar`.
-It writes the result to the journal (`journalctl -t aide-check`).
+`aide-check.timer` runs `/usr/local/sbin/aide-check` once a day unless you set `aide_check_calendar`. It writes the result to the journal (`journalctl -t aide-check`).
 
 The role turns off the nightly check that Debian's `aide-common` package installs (`dailyaidecheck.timer`), so that only this one runs.
 
 ### Notifications
 
-To get results by mail, Slack or anything else, install a command that takes these two calls and point
-`aide_alert_command` at it (default `/usr/local/sbin/alert`):
+To get results by mail, Slack or anything else, install a command that takes these two calls and point `aide_alert_command` at it (default `/usr/local/sbin/alert`):
 
 | Call                                           | When                |
 | ---------------------------------------------- | ------------------- |
 | `<command> --key aide <subject>`, report stdin | the check failed    |
 | `<command> --clear aide`                       | the check was clean |
 
-A failed check calls it on every run until you take a new baseline. The report stays the same while the
-findings do, so the command can skip repeats. This one posts to a Slack incoming webhook once per
-distinct report. It needs `curl`, `jq` and the file `/etc/slack-webhook.curl`, readable by root only,
-holding `url = "https://hooks.slack.com/services/..."`:
+A failed check calls it on every run until you take a new baseline. The report stays the same while the findings do, so the command can skip repeats. This one posts to a Slack incoming webhook once per distinct report. It needs `curl`, `jq` and the file `/etc/slack-webhook.curl`, readable by root only, holding `url = "https://hooks.slack.com/services/..."`:
 
 ```sh
 #!/bin/sh
@@ -118,9 +113,7 @@ printf '%s' "$report" | head -c 3000 |
 
 ### Schedule
 
-`aide_check_calendar` takes a [systemd calendar expression](https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html#Calendar%20Events).
-It is either a keyword (`hourly`, `daily`, `weekly`, `monthly`) or
-`[weekday] year-month-day hour:minute`, where `*` means any:
+`aide_check_calendar` takes a [systemd calendar expression](https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html#Calendar%20Events). It is either a keyword (`hourly`, `daily`, `weekly`, `monthly`) or `[weekday] year-month-day hour:minute`, where `*` means any:
 
 | Value                       | Runs                           |
 | --------------------------- | ------------------------------ |
@@ -132,8 +125,7 @@ It is either a keyword (`hourly`, `daily`, `weekly`, `monthly`) or
 | `*-*-01 04:00`              | on the 1st of each month       |
 | `*-*-* 04:00 Europe/Warsaw` | every day at 04:00 Warsaw time |
 
-Times are in the server's time zone unless you name one. Each run starts up to an hour late, at a random
-moment. To try a value on a server: `systemd-analyze calendar "Mon *-*-* 04:00"`.
+Times are in the server's time zone unless you name one. Each run starts up to an hour late, at a random moment. To try a value on a server: `systemd-analyze calendar "Mon *-*-* 04:00"`.
 
 ## License
 
