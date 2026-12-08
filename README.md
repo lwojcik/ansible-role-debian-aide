@@ -1,5 +1,7 @@
 # lwojcik.debian_aide
 
+[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main)
+
 Sets up [AIDE](https://aide.github.io/) file integrity checks on Debian, run daily. Other playbooks can
 exclude noisy paths and refresh the baseline after they deploy, so your own changes don't raise alerts.
 
@@ -21,11 +23,11 @@ Then `ansible-galaxy install -r requirements.yml`.
 
 The role has three entry points. Run it with `become: true`.
 
-| Entry point | What it does |
-|---|---|
-| `main` | Installs AIDE, leaves out the files that change on any Debian server and checks daily. Takes no baseline. |
-| `exclude` | Writes a named set of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes it. |
-| `baseline` | Prints and logs what changed since the last baseline, then takes a new one. |
+| Entry point | What it does                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| `main`      | Installs AIDE, leaves out the files that change on any Debian server and checks daily. Takes no baseline. |
+| `exclude`   | Writes a named set of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes it.          |
+| `baseline`  | Prints and logs what changed since the last baseline, then takes a new one.                               |
 
 `exclude` and `baseline` do nothing on a server where AIDE is not installed, so playbooks can call
 them without checking.
@@ -73,12 +75,12 @@ them. If nothing changed, it leaves the database alone and reports no change.
 
 ## Variables
 
-| Variable | Default | |
-|---|---|---|
-| `aide_enabled` | `true` | `false` makes every entry point do nothing. |
-| `aide_exclude_name` | | For `exclude`: letters, digits, `_` and `-`. |
-| `aide_exclude_rules` | `[]` | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
-| `aide_report_lines` | `200` | For `baseline`: how many lines of the differences to print and log. |
+| Variable             | Default |                                                                         |
+| -------------------- | ------- | ----------------------------------------------------------------------- |
+| `aide_enabled`       | `true`  | `false` makes every entry point do nothing.                             |
+| `aide_exclude_name`  |         | For `exclude`: letters, digits, `_` and `-`.                            |
+| `aide_exclude_rules` | `[]`    | For `exclude`: [AIDE rules](https://aide.github.io/doc/), one per item. |
+| `aide_report_lines`  | `200`   | For `baseline`: how many lines of the differences to print and log.     |
 
 ## The daily check
 
