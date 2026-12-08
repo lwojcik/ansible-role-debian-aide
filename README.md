@@ -1,6 +1,6 @@
 # lwojcik.debian_aide
 
-[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main)
+[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/circleci/V1dwBRtheV4cbV1fcyMadH/6jfQGYVzmThrdVph7Xe5ck/tree/main)
 
 Sets up [AIDE](https://aide.github.io/) file integrity checks on Debian. Other playbooks can exclude noisy paths and refresh the baseline after they deploy, so your own changes don't raise alerts.
 
