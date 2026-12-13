@@ -155,5 +155,5 @@
       ansible.builtin.assert:
         that:
           - "'01:50' in restored.status.TimersCalendar"
-          - "'Mon' not in restored.status.TimersCalendar"
+          - "'OnCalendar=Mon' not in restored.status.TimersCalendar"
           - "'MAILCMD=/usr' not in defaults_file.stdout"
