@@ -8,22 +8,26 @@
 # A new baseline accepts every change since the last one, also those nobody meant to make, so the
 # differences are printed and written to the journal (tag aide-baseline) first. AIDE exits with
 # 1-7 for differences and with higher codes for errors.
-# The new database is moved, not copied: Debian's check, which runs as _aide, could not overwrite an
-# aide.db.new that root left behind.
+# The baseline run writes to a file of its own. Debian's check runs as _aide and writes aide.db.new,
+# which it could not overwrite if an interrupted run had left it behind as root. -B sets the option
+# before the configuration is read, so it wins over the database_out there. An aide.db.new that
+# earlier versions left behind is removed.
 - name: Take a new AIDE baseline
   ansible.builtin.shell: |
     db=/var/lib/aide/aide.db
+    new=$db.baseline
+    out=database_out=file:$new
     rm -f "$db.new"
+    trap 'rm -f "$new"' EXIT
     if [ ! -f "$db" ]; then
-        aide --config /etc/aide/aide.conf --init >/dev/null || exit
-        mv "$db.new" "$db" || exit
+        aide --config /etc/aide/aide.conf -B "$out" --init >/dev/null || exit
+        mv "$new" "$db" || exit
         echo "First AIDE baseline taken."
         exit 0
     fi
-    report=$(aide --config /etc/aide/aide.conf --update 2>&1)
+    report=$(aide --config /etc/aide/aide.conf -B "$out" --update 2>&1)
     rc=$?
     if [ "$rc" -eq 0 ]; then
-        rm -f "$db.new"
         echo "AIDE baseline unchanged."
         exit 0
     fi
@@ -35,7 +39,7 @@
     report=$(sed '/^The attributes of the (uncompressed)/,$d' <<<"$report")
     report=$(head -n {{ aide_report_lines | int }} <<<"$report")
     logger -t aide-baseline -p authpriv.notice <<<"$report"
-    mv "$db.new" "$db" || exit
+    mv "$new" "$db" || exit
     echo "AIDE baseline replaced. It accepts these differences:"
     printf '%s\n' "$report"
   args:
