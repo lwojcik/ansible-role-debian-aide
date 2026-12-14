@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+### Fixes
+
+- Keep the baseline from blocking the daily check (#9)
+
 ## 0.1.1
 
 ### Documentation
