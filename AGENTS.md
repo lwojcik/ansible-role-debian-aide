@@ -18,11 +18,11 @@ pip install -r requirements-test.txt
 | Command | Checks | Needs |
 |---|---|---|
 | `ansible-lint` | Ansible and YAML | |
-| `shellcheck --shell=sh .githooks/commit-msg tests/*.sh scripts/*.sh` | Shell scripts | |
+| `shellcheck --shell=sh .githooks/commit-msg tests/*.sh` | Shell scripts | |
 | `tests/molecule.sh` | The role converges, is idempotent and reports changes | Docker with privileged containers, `rsync` |
 
 ## Conventions and releases
 
 Conventional Commits (`git config core.hooksPath .githooks`), tests in CircleCI, releases through the
-Release workflow. The version is the git tag; do not tag or edit `CHANGELOG.md` by hand. The workflow
+Release workflow, which uses [lwojcik/github-action-ansible-galaxy-release](https://github.com/lwojcik/github-action-ansible-galaxy-release) and has a dry run option. The version is the git tag; do not tag or edit `CHANGELOG.md` by hand. The workflow
 needs the secrets `GALAXY_API_KEY` and `RELEASE_TOKEN`.
