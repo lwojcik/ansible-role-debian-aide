@@ -118,6 +118,10 @@
       ansible.builtin.assert:
         that: "'/etc/watched-file' in journal.stdout"
 
+    - name: Assert that the baseline does not report its own output
+      ansible.builtin.assert:
+        that: "': /var/lib/aide/aide.db.baseline' not in aide_baseline.stdout"
+
     - name: Forget the first report
       ansible.builtin.file:
         path: /var/lib/aide/notified
@@ -157,3 +161,44 @@
           - "'01:50' in restored.status.TimersCalendar"
           - "'OnCalendar=Mon' not in restored.status.TimersCalendar"
           - "'MAILCMD=/usr' not in defaults_file.stdout"
+
+    # A stand-in for aide that creates its output file and fails, like a run cut off halfway. Debian's
+    # check calls /usr/bin/aide, so it is not affected.
+    - name: Break off a baseline
+      block:
+        - name: Install the stand-in
+          ansible.builtin.copy:
+            dest: /usr/local/sbin/aide
+            mode: "0755"
+            content: |
+              #!/bin/sh
+              out=/var/lib/aide/aide.db.new
+              for arg; do case $arg in database_out=file:*) out=${arg#*file:} ;; esac; done
+              : >"$out"
+              exit 18
+
+        - name: Take a baseline that fails
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+            tasks_from: baseline
+      rescue:
+        - name: Note that the baseline failed
+          ansible.builtin.set_fact:
+            baseline_failed: true
+      always:
+        - name: Remove the stand-in
+          ansible.builtin.file:
+            path: /usr/local/sbin/aide
+            state: absent
+
+    - name: Look for leftovers
+      ansible.builtin.stat:
+        path: "/var/lib/aide/{{ item }}"
+      loop: [aide.db.new, aide.db.baseline]
+      register: leftovers
+
+    - name: Assert that the failed baseline left nothing in the way
+      ansible.builtin.assert:
+        that:
+          - baseline_failed | default(false)
+          - leftovers.results | map(attribute='stat.exists') | list == [false, false]
