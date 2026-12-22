@@ -202,3 +202,37 @@
         that:
           - baseline_failed | default(false)
           - leftovers.results | map(attribute='stat.exists') | list == [false, false]
+
+    - name: Add two sets through aide_excludes
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: exclude
+      vars:
+        aide_excludes:
+          from_dict: ["!/srv/from-dict", "!/srv/also"]
+          other: ["!/srv/other"]
+
+    - name: Remove one of them through aide_excludes
+      ansible.builtin.include_role:
+        name: lwojcik.debian_aide
+        tasks_from: exclude
+      vars:
+        aide_excludes:
+          other: []
+
+    - name: Read the sets of exclusions
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - cat /etc/aide/aide.conf.d/98_from_dict
+        - test -e /etc/aide/aide.conf.d/98_other
+        - cat /etc/aide/aide.conf.d/98_example
+      register: sets
+      changed_when: false
+      failed_when: false
+
+    - name: Assert that aide_excludes writes and removes sets next to aide_exclude_name
+      ansible.builtin.assert:
+        that:
+          - sets.results[0].stdout_lines == ['# Managed by Ansible', '!/srv/from-dict', '!/srv/also']
+          - sets.results[1].rc == 1
+          - "'!/srv/changing' in sets.results[2].stdout"

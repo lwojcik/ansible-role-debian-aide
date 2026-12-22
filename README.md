@@ -25,7 +25,7 @@ The role has three entry points. Run it with `become: true`.
 | Entry point | What it does                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------ |
 | `main`      | Installs AIDE and leaves out the files that change on any Debian server. Takes no baseline.      |
-| `exclude`   | Writes a named set of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes it. |
+| `exclude`   | Writes named sets of exclusions to `/etc/aide/aide.conf.d/98_<name>`. An empty list removes one. |
 | `baseline`  | Prints and logs what changed since the last baseline, then takes a new one.                      |
 
 `exclude` and `baseline` do nothing on a server where AIDE is not installed, so playbooks can call them without checking.
@@ -65,6 +65,16 @@ In a playbook that changes the server later:
         tasks_from: baseline
 ```
 
+To keep every set in one place, such as your group variables, give them all to one call with `aide_excludes`:
+
+```yaml
+aide_excludes:
+  docker: ["!/var/lib/docker", "!/var/lib/containerd"]
+  runner: ["!/opt/github-runner/[^/]+/_work"]
+  # An empty list removes a set that is no longer wanted.
+  old_app: []
+```
+
 ## A new baseline accepts every change
 
 That includes changes you did not make. `baseline` prints the differences and writes them to the journal (`journalctl -t aide-baseline`) before it replaces the database: check that you expected them. If nothing changed, it leaves the database alone and reports no change.
@@ -76,8 +86,9 @@ That includes changes you did not make. `baseline` prints the differences and wr
 | `aide_enabled`        | `true`  | all        | Set to `false` for servers that should not have AIDE. The role then does nothing on them.                                        |
 | `aide_check_calendar` | `""`    | `main`     | When the check runs, such as `weekly`. Empty keeps Debian's nightly schedule. See [Schedule](#schedule).                         |
 | `aide_alert_command`  | `""`    | `main`     | Command that gets the reports, such as `/usr/bin/mail`. Empty keeps Debian's mail settings. See [Notifications](#notifications). |
-| `aide_exclude_name`   |         | `exclude`  | Required. Names a set of exclusions, so it can be replaced or removed later. Letters, digits, `_` and `-`.                       |
-| `aide_exclude_rules`  | `[]`    | `exclude`  | Required. What AIDE ignores, as [AIDE rules](https://aide.github.io/doc/) such as `!/var/lib/docker`. `[]` removes the set.      |
+| `aide_exclude_name`   | `""`    | `exclude`  | Names a set of exclusions, so it can be replaced or removed later. Letters, digits, `_` and `-`.                                 |
+| `aide_exclude_rules`  | `[]`    | `exclude`  | What AIDE ignores, as [AIDE rules](https://aide.github.io/doc/) such as `!/var/lib/docker`. `[]` removes the set.                |
+| `aide_excludes`       | `{}`    | `exclude`  | Several sets at once, each name with its rules (see the example above). Give this, `aide_exclude_name`, or both.                 |
 | `aide_report_lines`   | `200`   | `baseline` | How many lines of the differences to print and log.                                                                              |
 
 ## The daily check
