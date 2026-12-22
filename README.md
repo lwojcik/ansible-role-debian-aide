@@ -13,7 +13,7 @@ In `requirements.yml`:
 ```yaml
 roles:
   - name: lwojcik.debian_aide
-    version: v0.1.2
+    version: v0.2.0
 ```
 
 Then `ansible-galaxy install -r requirements.yml`.

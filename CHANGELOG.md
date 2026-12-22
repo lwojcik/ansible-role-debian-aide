@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Features
+
+- `exclude`: Write several named lists from one dictionary (#10)
+
 ## 0.1.2
 
 ### Fixes
