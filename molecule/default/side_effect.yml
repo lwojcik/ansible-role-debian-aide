@@ -29,8 +29,35 @@
           ansible.builtin.set_fact:
             refused_2: true
 
-    - name: Assert that both were refused
+    - name: Try exclusions without a name
+      block:
+        - name: Call exclude without any set
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+            tasks_from: exclude
+      rescue:
+        - name: Note that exclusions without a name were refused
+          ansible.builtin.set_fact:
+            refused_3: true
+
+    - name: Try a set with a dot in its name
+      block:
+        - name: Call exclude with a dot in a name
+          ansible.builtin.include_role:
+            name: lwojcik.debian_aide
+            tasks_from: exclude
+          vars:
+            aide_excludes:
+              bad.name: ["!/srv/x"]
+      rescue:
+        - name: Note that a dot in a name was refused
+          ansible.builtin.set_fact:
+            refused_4: true
+
+    - name: Assert that all were refused
       ansible.builtin.assert:
         that:
           - refused_1 | default(false)
           - refused_2 | default(false)
+          - refused_3 | default(false)
+          - refused_4 | default(false)

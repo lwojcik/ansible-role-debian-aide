@@ -5,29 +5,46 @@
   register: aide_conf
   when: aide_enabled | bool
 
+# Every set in aide_excludes, and the one named by aide_exclude_name.
 - name: Write or remove the exclusions
   when:
     - aide_enabled | bool
     - aide_conf.stat.exists
+  vars:
+    aide_exclude_sets: >-
+      {{ aide_excludes | combine({aide_exclude_name: aide_exclude_rules} if aide_exclude_name | length > 0 else {}) }}
   block:
     # run-parts, which reads aide.conf.d, skips file names with dots and other characters.
-    - name: Check the name of the exclusions
+    - name: Check the sets of exclusions
       ansible.builtin.assert:
-        that: aide_exclude_name is match('^[A-Za-z0-9_-]+$')
-        fail_msg: aide_exclude_name may hold only letters, digits, "_" and "-".
+        that:
+          - aide_exclude_sets | length > 0
+          - aide_exclude_sets.keys() | reject('match', '^[A-Za-z0-9_-]+$') | list | length == 0
+          - aide_exclude_sets.values() | select('string') | list | length == 0
+          - aide_exclude_sets.values() | reject('iterable') | list | length == 0
+        fail_msg: >-
+          Give aide_excludes (a name for each list of rules), or aide_exclude_name and
+          aide_exclude_rules. Names may hold only letters, digits, "_" and "-", and each set is a list.
         quiet: true
 
     - name: Write the exclusions
       ansible.builtin.copy:
-        dest: "/etc/aide/aide.conf.d/98_{{ aide_exclude_name }}"
-        content: "# Managed by Ansible\n{{ aide_exclude_rules | join('\n') }}\n"
+        dest: "/etc/aide/aide.conf.d/98_{{ aide_exclude_set.key }}"
+        content: "# Managed by Ansible\n{{ aide_exclude_set.value | join('\n') }}\n"
         owner: root
         group: root
         mode: "0644"
-      when: aide_exclude_rules | length > 0
+      loop: "{{ aide_exclude_sets | dict2items | selectattr('value') | list }}"
+      # The role may be included in a caller's loop, which already uses "item".
+      loop_control:
+        loop_var: aide_exclude_set
+        label: "{{ aide_exclude_set.key }}"
 
-    - name: Remove exclusions that have no rules
+    - name: Remove the sets that have no rules
       ansible.builtin.file:
-        path: "/etc/aide/aide.conf.d/98_{{ aide_exclude_name }}"
+        path: "/etc/aide/aide.conf.d/98_{{ aide_exclude_set.key }}"
         state: absent
-      when: aide_exclude_rules | length == 0
+      loop: "{{ aide_exclude_sets | dict2items | rejectattr('value') | list }}"
+      loop_control:
+        loop_var: aide_exclude_set
+        label: "{{ aide_exclude_set.key }}"
